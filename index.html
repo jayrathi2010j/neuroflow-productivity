@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroFlow Pro</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  font-family:'Segoe UI',sans-serif;
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  color:white;
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:0.5s;
+}
+
+/* Typing Intro */
+.intro{
+  text-align:center;
+  padding:60px 20px 20px;
+  font-size:2.2rem;
+  font-weight:bold;
+  min-height:80px;
+}
+
+.cursor{
+  display:inline-block;
+  width:3px;
+  background:white;
+  animation:blink 0.8s infinite;
+}
+
+@keyframes blink{
+  50%{opacity:0;}
+}
+
+.glass{
+  background:rgba(255,255,255,0.1);
+  backdrop-filter:blur(15px);
+  border-radius:20px;
+  padding:25px;
+  margin:20px auto;
+  width:90%;
+  max-width:900px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.3);
+  animation:fadeUp 0.8s ease;
+}
+
+button{
+  padding:10px 15px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  margin:5px;
+  background:rgba(255,255,255,0.2);
+  color:white;
+  transition:0.3s;
+}
+
+button:hover{
+  background:white;
+  color:#333;
+  transform:scale(1.05);
+}
+
+input{
+  padding:8px;
+  border-radius:8px;
+  border:none;
+  width:65%;
+  margin-right:10px;
+}
+
+ul{list-style:none;margin-top:10px;}
+
+li{
+  background:rgba(255,255,255,0.2);
+  padding:8px;
+  border-radius:8px;
+  margin:6px 0;
+  display:flex;
+  justify-content:space-between;
+}
+
+.timer{
+  font-size:3rem;
+  text-align:center;
+  margin:10px 0;
+}
+
+.progress-bar{
+  background:rgba(255,255,255,0.2);
+  border-radius:20px;
+  overflow:hidden;
+  height:20px;
+}
+
+.progress{
+  height:100%;
+  width:0%;
+  background:#00ffcc;
+  transition:width 0.5s ease;
+}
+
+canvas{
+  position:fixed;
+  top:0;
+  left:0;
+  pointer-events:none;
+}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+.happy{background:linear-gradient(135deg,#f6d365,#fda085);}
+.focus{background:linear-gradient(135deg,#00c6ff,#0072ff);}
+.motivated{background:linear-gradient(135deg,#ff512f,#dd2476);}
+.sad{background:linear-gradient(135deg,#5f9cff,#4364f7);}
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <span id="typing"></span><span class="cursor"></span>
+</div>
+
+<div class="glass">
+<h2>🎭 Select Mood</h2>
+<button onclick="setMood('happy')">Happy</button>
+<button onclick="setMood('focus')">Focused</button>
+<button onclick="setMood('motivated')">Motivated</button>
+<button onclick="setMood('sad')">Calm</button>
+</div>
+
+<div class="glass">
+<h2>📝 Tasks</h2>
+<input type="text" id="taskInput" placeholder="Enter task">
+<button onclick="addTask()">Add</button>
+<ul id="taskList"></ul>
+<p>Completed: <span id="taskCount">0</span></p>
+</div>
+
+<div class="glass">
+<h2>⏳ Pomodoro</h2>
+<div class="timer" id="timer">25:00</div>
+<button onclick="startTimer()">Start</button>
+<button onclick="resetTimer()">Reset</button>
+<p>Sessions: <span id="sessions">0</span></p>
+</div>
+
+<div class="glass">
+<h2>📊 Productivity</h2>
+<div class="progress-bar">
+  <div class="progress" id="progressBar"></div>
+</div>
+</div>
+
+<div class="glass">
+<h2>💡 Inspiration</h2>
+<p id="quote">Click below ✨</p>
+<button onclick="newQuote()">New Quote</button>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+/* Typing Animation */
+const text="Welcome to neuromood flow – Your Smart Productivity Space 🚀";
+let i=0;
+function type(){
+  if(i<text.length){
+    document.getElementById("typing").innerHTML+=text.charAt(i);
+    i++;
+    setTimeout(type,50);
+  }
+}
+type();
+
+/* Mood */
+function setMood(m){document.body.className=m;}
+
+/* Tasks */
+let completed=localStorage.getItem("completed")||0;
+document.getElementById("taskCount").innerText=completed;
+updateProgress();
+
+function addTask(){
+  const input=document.getElementById("taskInput");
+  if(input.value==="")return;
+  const li=document.createElement("li");
+  li.innerHTML=input.value+" <button onclick='completeTask(this)'>✔</button>";
+  document.getElementById("taskList").appendChild(li);
+  input.value="";
+}
+
+function completeTask(btn){
+  btn.parentElement.remove();
+  completed++;
+  localStorage.setItem("completed",completed);
+  document.getElementById("taskCount").innerText=completed;
+  updateProgress();
+}
+
+function updateProgress(){
+  let percent=Math.min(completed*10,100);
+  document.getElementById("progressBar").style.width=percent+"%";
+}
+
+/* Pomodoro */
+let time=1500, interval;
+let sessions=localStorage.getItem("sessions")||0;
+document.getElementById("sessions").innerText=sessions;
+
+function startTimer(){
+  clearInterval(interval);
+  interval=setInterval(()=>{
+    if(time>0){time--;updateDisplay();}
+    else{
+      clearInterval(interval);
+      sessions++;
+      localStorage.setItem("sessions",sessions);
+      document.getElementById("sessions").innerText=sessions;
+      launchConfetti();
+      time=1500;
+      updateDisplay();
+    }
+  },1000);
+}
+
+function resetTimer(){clearInterval(interval);time=1500;updateDisplay();}
+
+function updateDisplay(){
+  let m=Math.floor(time/60);
+  let s=time%60;
+  document.getElementById("timer").innerText=
+    m+":"+(s<10?"0":"")+s;
+}
+
+/* Quotes */
+const quotes=[
+"Consistency creates success.",
+"You are building your future.",
+"Focus fuels greatness.",
+"Small steps matter."
+];
+
+function newQuote(){
+  const r=quotes[Math.floor(Math.random()*quotes.length)];
+  document.getElementById("quote").innerText=r;
+}
+
+/* Confetti */
+const canvas=document.getElementById("confetti");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+function launchConfetti(){
+  let pieces=[];
+  for(let i=0;i<150;i++){
+    pieces.push({
+      x:Math.random()*canvas.width,
+      y:Math.random()*canvas.height-500,
+      r:Math.random()*6+4,
+      d:Math.random()*5+1
+    });
+  }
+
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p=>{
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`hsl(${Math.random()*360},100%,50%)`;
+      ctx.fill();
+      p.y+=p.d;
+    });
+    frame++;
+    if(frame<100)requestAnimationFrame(draw);
+  }
+  draw();
+}
+</script>
+
+</body>
+</html>
